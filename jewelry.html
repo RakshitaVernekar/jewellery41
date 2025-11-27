@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Velvet Box — Velora Gems</title>
+
+  <!-- Google Font for luxury heading -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+
+  <!-- A-Frame -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <style>
+    html,body { height:100%; margin:0; background: #0b0810; font-family: Inter, system-ui, Arial; color:#fff; }
+
+    .ui {
+      position: fixed; left:50%; transform:translateX(-50%); top:18px; z-index:40; pointer-events:none;
+      width: calc(min(980px,95vw)); text-align:center;
+    }
+
+    .brand {
+      pointer-events:auto; display:inline-block; background: linear-gradient(90deg,#1a0f16,#2a1420);
+      padding:10px 18px; border-radius:12px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
+
+    /* Luxury heading with shimmer */
+    .brand h1 {
+      text-transform: uppercase;     
+      letter-spacing: 2px;           
+      margin: 0;
+      font-size: 28px;               
+      font-weight: 900;              
+      background: linear-gradient(90deg, #ffd6e0, #ff8fc2, #ffd6e0);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.6);
+      font-family: 'Cinzel', serif;  
+      animation: shimmer 3s linear infinite;
+    }
+
+    /* Subheading style */
+    .brand .subheading {
+      text-transform: uppercase;      
+      letter-spacing: 1.8px;          
+      font-size: 14px;                
+      font-weight: 600;               
+      color: #ffdfe8;                 
+      font-family: 'Cinzel', serif;   
+      background: linear-gradient(90deg, #ffdee8, #ffe6f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      margin-top: 4px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    #hint { position: fixed; left:16px; bottom:18px; z-index:40; color:#ffdfe9; opacity:.9; font-size:13px; }
+    #closeBtn {
+      position: fixed; left:50%; transform:translateX(-50%); bottom:28px; z-index:40;
+      background:#ffeef4; color:#23121a; border:none; padding:12px 22px; border-radius:20px;
+      font-weight:700; display:none; cursor:pointer; box-shadow: 0 14px 40px rgba(3,1,2,0.55);
+    }
+    #credit { position: fixed; right:16px; bottom:16px; font-size:12px; color:#f7dbe6; opacity:0.7; z-index:40; }
+
+  </style>
+
+  <!-- SYSTEM -->
+  <script>
+    AFRAME.registerSystem('ring-system', { init() { this.focused = null; } });
+  </script>
+
+  <!-- DRAG ROTATE (only when focused) -->
+  <script>
+    AFRAME.registerComponent('drag-rotate-y', {
+      schema:{ speed:{type:'number', default:0.5} },
+      init(){
+        this.dragging = false; this.startX = 0; this.rotY = this.el.object3D.rotation.y;
+        this.onDown = this.onDown.bind(this);
+        this.onMove = this.onMove.bind(this);
+        this.onUp = this.onUp.bind(this);
+        window.addEventListener('mousedown', this.onDown);
+        window.addEventListener('mousemove', this.onMove);
+        window.addEventListener('mouseup', this.onUp);
+        window.addEventListener('touchstart', this.onDown);
+        window.addEventListener('touchmove', this.onMove);
+        window.addEventListener('touchend', this.onUp);
+      },
+      getX(ev){ return ev.touches ? ev.touches[0].clientX : ev.clientX; },
+      onDown(ev){
+        const sys = this.el.sceneEl.systems['ring-system'];
+        if (sys.focused !== this.el) return;
+        this.dragging = true; this.startX = this.getX(ev);
+      },
+      onMove(ev){
+        if (!this.dragging) return;
+        const x = this.getX(ev);
+        const dx = x - this.startX;
+        this.startX = x;
+        this.rotY += dx * 0.01 * this.data.speed;
+        this.el.object3D.rotation.y = this.rotY;
+      },
+      onUp(){ this.dragging = false; }
+    });
+  </script>
+
+  <!-- CLICK FOCUS -->
+  <script>
+    AFRAME.registerComponent('click-focus', {
+      schema:{
+        focusPos:{type:'vec3', default:{x:0,y:1.45,z:-0.85}},
+        focusScale:{type:'vec3', default:{x:1.6,y:1.6,z:1.6}},
+        duration:{default:420}
+      },
+      init(){
+        this.homePos = this.el.getAttribute('position');
+        this.homeScale = this.el.getAttribute('scale') || {x:1,y:1,z:1};
+        this.onClick = this.onClick.bind(this);
+        this.el.addEventListener('click', this.onClick);
+      },
+      onClick(){
+        const sys = this.el.sceneEl.systems['ring-system'];
+        if (sys.focused) return;
+        sys.focused = this.el;
+        this.el.setAttribute('animation__pos', {
+          property: 'position',
+          to: `${this.data.focusPos.x} ${this.data.focusPos.y} ${this.data.focusPos.z}`,
+          dur: this.data.duration, easing: 'easeOutQuad'
+        });
+        this.el.setAttribute('animation__scale', {
+          property: 'scale',
+          to: `${this.data.focusScale.x} ${this.data.focusScale.y} ${this.data.focusScale.z}`,
+          dur: this.data.duration, easing: 'easeOutQuad'
+        });
+        this.el.setAttribute('animation__rot', {
+          property: 'rotation',
+          to: `0 0 0`, dur: this.data.duration
+        });
+        document.querySelector('#closeBtn').style.display = 'block';
+      },
+      defocus(){
+        this.el.setAttribute('animation__pos_back', {
+          property: 'position',
+          to: `${this.homePos.x} ${this.homePos.y} ${this.homePos.z}`,
+          dur: this.data.duration, easing: 'easeOutQuad'
+        });
+        this.el.setAttribute('animation__scale_back', {
+          property: 'scale',
+          to: `${this.homeScale.x} ${this.homeScale.y} ${this.homeScale.z}`,
+          dur: this.data.duration, easing: 'easeOutQuad'
+        });
+      }
+    });
+    function closeFocused(){
+      const scene = document.querySelector('a-scene');
+      const sys = scene.systems['ring-system'];
+      if (!sys.focused) return;
+      sys.focused.components['click-focus'].defocus();
+      sys.focused = null;
+      document.querySelector('#closeBtn').style.display = 'none';
+    }
+  </script>
+
+  <!-- OCTAHEDRON GLITTER -->
+  <script>
+    AFRAME.registerComponent('glitter-field', {
+      schema:{ count:{type:'int', default:28 }, radius:{type:'number', default:1.6} },
+      init(){
+        const colors = ['#f7c6c3', '#ffd27f', '#ffdae6']; // pink-gold-pastel
+        const n = this.data.count;
+        for(let i=0;i<n;i++){
+          const t = document.createElement('a-octahedron');
+          const ang = Math.random()*Math.PI*2;
+          const r = 0.8 + Math.random()*(this.data.radius-0.9);
+          const x = Math.cos(ang)*r + (Math.random()-0.5)*0.15;
+          const y = 0.9 + Math.random()*0.9;
+          const z = Math.sin(ang)*r - 2 + (Math.random()-0.5)*0.15;
+          const color = colors[Math.floor(Math.random()*colors.length)];
+
+          t.setAttribute('position', `${x} ${y} ${z}`);
+          t.setAttribute('radius', `${0.015 + Math.random()*0.02}`);
+          t.setAttribute('material', `color: ${color}; emissive:${color}; emissiveIntensity: ${0.5+Math.random()*0.8}; shader: standard; transparent: true; opacity: ${0.5+Math.random()*0.6}`);
+
+          const dur = 4000 + Math.random()*4000;
+          t.setAttribute('animation', `property: position; to: ${x} ${y+0.18} ${z}; dir: alternate; dur: ${dur}; easing: easeInOutSine; loop: true`);
+          t.setAttribute('rotation', `${Math.random()*360} ${Math.random()*360} ${Math.random()*360}`);
+          t.setAttribute('animation__rot', `property: rotation; to: ${Math.random()*360} ${Math.random()*360} ${Math.random()*360}; dur: ${dur}; loop: true; easing: linear`);
+          this.el.appendChild(t);
+        }
+      }
+    });
+  </script>
+
+</head>
+<body>
+  <div class="ui">
+    <div class="brand">
+      <h1>VELORA GEMS</h1>
+      <p class="subheading">ETERNAL LUXE SERIES</p>
+    </div>
+  </div>
+
+  <div id="hint">Click a ring → Focus • Drag to rotate</div>
+  <div id="credit">Tip: Run on Live Server for full lighting & reflections</div>
+  <button id="closeBtn" onclick="closeFocused()">Close</button>
+
+  <a-scene background="color:#070406" renderer="antialias: true; colorManagement: true;" stats>
+
+    <!-- CAMERA -->
+    <a-entity camera position="0 1.6 2.6" look-controls>
+      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .ring" position="0 0 -0.5"></a-entity>
+    </a-entity>
+
+    <!-- FLOOR -->
+    <a-plane rotation="-90 0 0" width="8" height="6" position="0 -0.01 -1.8"
+             material="color:#0b0609; roughness:0.9; metalness:0.0;"></a-plane>
+
+    <!-- LIGHTS -->
+    <a-entity light="type: ambient; intensity:0.55"></a-entity>
+    <a-entity light="type: spot; intensity:1.8; angle:30; penumbra:0.45; distance:8; decay:1"
+              position="1.5 3 1" rotation="-55 -20 0" color="#fff0e8"></a-entity>
+    <a-entity light="type: point; intensity:0.35; distance:6" position="-2 1.8 -1" color="#ffdfe8"></a-entity>
+    <a-entity light="type: point; intensity:0.28; distance:7" position="2.2 0.8 -3" color="#ffeaf0"></a-entity>
+
+    <!-- VELVET BOX -->
+    <a-entity id="velvet-box" position="0 0.48 -2">
+      <a-cylinder radius="1.05" height="0.36" segments-radial="12" material="color:#201018; roughness:0.85; metalness:0.02"></a-cylinder>
+      <a-cylinder radius="0.9" height="0.18" segments-radial="12" position="0 0.02 0" material="color:#f7d7df; roughness:0.92; metalness:0"></a-cylinder>
+      <a-box width="1.9" height="0.08" depth="0.95" position="0 0.28 -0.45" rotation="-45 0 0" material="color:#f5d7df; roughness:0.9; metalness:0"></a-box>
+      <a-box width="0.72" height="0.06" depth="0.6" position="-0.6 0.07 0" material="color:#ffdfe8; roughness:0.95"></a-box>
+      <a-box width="0.72" height="0.06" depth="0.6" position="0 0.07 0" material="color:#ffdfe8; roughness:0.95"></a-box>
+      <a-box width="0.72" height="0.06" depth="0.6" position="0.6 0.07 0" material="color:#ffdfe8; roughness:0.95"></a-box>
+    </a-entity>
+
+    <!-- SHADOW RINGS -->
+    <a-ring radius-inner="0" radius-outer="0.26" position="-0.6 0.08 -2" rotation="-90 0 0" material="color:#000; opacity:0.18; shader: flat"></a-ring>
+    <a-ring radius-inner="0" radius-outer="0.28" position="0 0.08 -2" rotation="-90 0 0" material="color:#000; opacity:0.18; shader: flat"></a-ring>
+    <a-ring radius-inner="0" radius-outer="0.26" position="0.6 0.08 -2" rotation="-90 0 0" material="color:#000; opacity:0.18; shader: flat"></a-ring>
+
+    <!-- THREE RINGS -->
+    <a-entity id="ring-left" position="-0.6 0.9 -2" click-focus drag-rotate-y>
+      <a-torus class="ring" radius="0.22" radius-tubular="0.04" rotation="90 0 0" material="color:#d4af37; metalness:0.9; roughness:0.18"></a-torus>
+      <a-sphere class="ring" radius="0.06" position="0 0.18 0" material="color:#fff; emissive:#fff; emissiveIntensity:0.18"></a-sphere>
+    </a-entity>
+
+    <a-entity id="ring-mid" position="0 0.9 -2" click-focus drag-rotate-y>
+      <a-torus class="ring" radius="0.24" radius-tubular="0.06" rotation="90 0 0" material="color:#b76e4e; metalness:0.9; roughness:0.16"></a-torus>
+    </a-entity>
+
+    <a-entity id="ring-right" position="0.6 0.9 -2" click-focus drag-rotate-y>
+      <a-torus class="ring" radius="0.22" radius-tubular="0.04" rotation="90 0 0" material="color:#e6eef3; metalness:0.9; roughness:0.18"></a-torus>
+      <a-sphere class="ring" radius="0.06" position="0 0.18 0" material="color:#fff; emissive:#fff; emissiveIntensity:0.18"></a-sphere>
+    </a-entity>
+
+    <!-- Octahedron Glitter & Sky -->
+    <a-entity glitter-field position="0 0 0"></a-entity>
+    <a-sky color="#07040a"></a-sky>
+
+  </a-scene>
+</body>
+</html>
